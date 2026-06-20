@@ -1,0 +1,50 @@
+flowchart TB
+    subgraph Inputs["🧪 Simulated hardware / fault injection"]
+        direction LR
+        Cpu["🌡️ CPU temperature samples"]
+        Fan["🌀 Fan RPM samples"]
+    end
+
+    subgraph Core["⚙️ Mini BMC Platform Monitor — portable C11"]
+        direction LR
+        SensorSm["📊 Sensor state machine<br/>value validation · retry · timeout<br/>thresholds · hysteresis"]
+        Health["🚦 Health aggregator<br/>bitmask flags · overall health"]
+        EventLog["📝 Fixed event ring buffer<br/>capacity 8 · monotonic ID<br/>overwrite oldest"]
+        Power["🔌 Host power-on interlock<br/>block critical or unavailable sensor"]
+    end
+
+    subgraph Outputs["🔎 Verifiable outputs"]
+        direction LR
+        Demo["💻 Console demo<br/>deterministic scenarios"]
+        Tests["✅ Automated tests<br/>boundary and recovery checks"]
+    end
+
+    Mapping["📚 Conceptual mapping only<br/>OpenBMC dbus-sensors<br/>phosphor-logging<br/>x86-power-control"]
+
+    Cpu -->|SensorSample| SensorSm
+    Fan -->|SensorSample| SensorSm
+    SensorSm -->|Current state| Health
+    SensorSm -->|State changes only| EventLog
+    Health -->|Health flags| Power
+    Power -->|Allowed / blocked event| EventLog
+    Health --> Demo
+    EventLog --> Demo
+    Tests -.->|Exercise public interfaces| SensorSm
+    Tests -.-> Health
+    Tests -.-> EventLog
+    Tests -.-> Power
+    Mapping -.->|Design reference, not implementation| SensorSm
+
+    classDef input fill:#FFE66D,stroke:#A35D00,stroke-width:2px,color:#000
+    classDef core fill:#A8E6CF,stroke:#087F5B,stroke-width:2px,color:#000
+    classDef log fill:#BDE0FE,stroke:#1864AB,stroke-width:2px,color:#000
+    classDef guard fill:#FFB4A2,stroke:#C92A2A,stroke-width:2px,color:#000
+    classDef output fill:#E6E6FA,stroke:#5F3DC4,stroke-width:2px,color:#000
+    classDef note fill:#FFF3BF,stroke:#E67700,stroke-width:2px,color:#000
+
+    class Cpu,Fan input
+    class SensorSm,Health core
+    class EventLog log
+    class Power guard
+    class Demo,Tests output
+    class Mapping note

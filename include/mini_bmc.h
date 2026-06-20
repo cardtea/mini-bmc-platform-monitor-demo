@@ -66,7 +66,7 @@ enum
     HEALTH_FLAG_CPU_CRITICAL = 1u << 1,
     HEALTH_FLAG_FAN_WARNING = 1u << 2,
     HEALTH_FLAG_FAN_CRITICAL = 1u << 3,
-    HEALTH_FLAG_SENSOR_STALE = 1u << 4
+    HEALTH_FLAG_SENSOR_UNAVAILABLE = 1u << 4
 };
 
 typedef struct

@@ -100,8 +100,8 @@ void platform_monitor_init(PlatformMonitor *monitor)
     sensor_init(&monitor->sensors[SENSOR_CPU_TEMP], &cpu_config);
     sensor_init(&monitor->sensors[SENSOR_FAN_RPM], &fan_config);
     event_log_init(&monitor->event_log);
-    monitor->overall_health = HEALTH_OK;
     monitor->power_state = HOST_POWER_OFF;
+    platform_monitor_refresh_health(monitor);
 }
 
 void platform_monitor_refresh_health(PlatformMonitor *monitor)
@@ -126,9 +126,10 @@ void platform_monitor_refresh_health(PlatformMonitor *monitor)
     {
         monitor->health_flags |= HEALTH_FLAG_CPU_CRITICAL;
     }
-    else if (cpu_state == SENSOR_STATE_STALE)
+    else if ((cpu_state == SENSOR_STATE_STALE) ||
+             (cpu_state == SENSOR_STATE_UNKNOWN))
     {
-        monitor->health_flags |= HEALTH_FLAG_SENSOR_STALE;
+        monitor->health_flags |= HEALTH_FLAG_SENSOR_UNAVAILABLE;
     }
 
     if (fan_state == SENSOR_STATE_WARNING)
@@ -139,14 +140,15 @@ void platform_monitor_refresh_health(PlatformMonitor *monitor)
     {
         monitor->health_flags |= HEALTH_FLAG_FAN_CRITICAL;
     }
-    else if (fan_state == SENSOR_STATE_STALE)
+    else if ((fan_state == SENSOR_STATE_STALE) ||
+             (fan_state == SENSOR_STATE_UNKNOWN))
     {
-        monitor->health_flags |= HEALTH_FLAG_SENSOR_STALE;
+        monitor->health_flags |= HEALTH_FLAG_SENSOR_UNAVAILABLE;
     }
 
     if ((monitor->health_flags &
          (HEALTH_FLAG_CPU_CRITICAL | HEALTH_FLAG_FAN_CRITICAL |
-          HEALTH_FLAG_SENSOR_STALE)) != 0u)
+          HEALTH_FLAG_SENSOR_UNAVAILABLE)) != 0u)
     {
         monitor->overall_health = HEALTH_CRITICAL;
     }
@@ -191,7 +193,7 @@ bool platform_monitor_request_power_on(PlatformMonitor *monitor,
 {
     uint32_t blocking_flags =
         HEALTH_FLAG_CPU_CRITICAL | HEALTH_FLAG_FAN_CRITICAL |
-        HEALTH_FLAG_SENSOR_STALE;
+        HEALTH_FLAG_SENSOR_UNAVAILABLE;
 
     if (monitor == NULL)
     {

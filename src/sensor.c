@@ -1,6 +1,7 @@
 #include "mini_bmc.h"
 
 #include <limits.h>
+#include <math.h>
 #include <string.h>
 
 static void copy_text(char *destination, size_t destination_size,
@@ -118,6 +119,7 @@ SensorUpdateResult sensor_process_sample(Sensor *sensor,
     uint32_t elapsed_ms = 0u;
     bool failure_limit_reached = false;
     bool timeout_reached = false;
+    bool sample_is_valid = false;
 
     if ((sensor == NULL) || (sample == NULL))
     {
@@ -126,7 +128,9 @@ SensorUpdateResult sensor_process_sample(Sensor *sensor,
 
     result.previous_state = sensor->state;
 
-    if (sample->read_ok)
+    sample_is_valid = sample->read_ok && isfinite(sample->value);
+
+    if (sample_is_valid)
     {
         sensor->value = sample->value;
         sensor->last_good_timestamp_ms = sample->timestamp_ms;
@@ -155,8 +159,7 @@ SensorUpdateResult sensor_process_sample(Sensor *sensor,
                 (elapsed_ms >= sensor->config.stale_timeout_ms);
         }
 
-        if ((!sensor->has_good_sample && failure_limit_reached) ||
-            failure_limit_reached || timeout_reached)
+        if (failure_limit_reached || timeout_reached)
         {
             sensor->state = SENSOR_STATE_STALE;
         }
